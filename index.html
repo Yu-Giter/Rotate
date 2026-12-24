@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f0e7">
+  <title>回すと、信号が動く。— ロータリーエンコーダー入門</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="ページの先頭へ">ENC / FIELD NOTES</a>
+    <nav aria-label="ページ内ナビゲーション">
+      <a href="#inside">仕組み</a><a href="#simulator">体験</a><a href="#arduino">Arduino</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero section-wrap">
+      <div class="hero-copy">
+        <p class="eyebrow">ROTARY ENCODER · INTERACTIVE GUIDE</p>
+        <h1>回すと、<br><em>信号が動く。</em></h1>
+        <p class="hero-lede">つまみの中で接点が切り替わり、A/B信号になります。信号の順番を読めば、Arduinoは回転方向と相対的な回転量を数えられます。</p>
+        <a class="button button-dark" href="#inside">仕組みを見る <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="hero-object">
+        <img src="assets/encoder-photo.jpg" alt="基板に取り付けられたALPS製ロータリーエンコーダー。軸と金属ナットが見える">
+        <figcaption><span>01 / 実物</span>ALPS製 インクリメント型 · 型番は未確認</figcaption>
+      </figure>
+      <div class="hero-index" aria-hidden="true">A / B / Δ</div>
+    </section>
+
+    <section class="section-wrap intro-strip" aria-label="学習の流れ">
+      <span>まず理想信号</span><b>→</b><span>信号の順番</span><b>→</b><span>Arduinoで数える</span><b>→</b><span>チャタリングを試す</span>
+    </section>
+
+    <section class="section-wrap lesson" id="inside">
+      <div class="section-heading"><p class="eyebrow">01 / INSIDE</p><h2>中では、接点が<br>順番に切り替わる。</h2></div>
+      <div class="lesson-grid">
+        <div class="copy-block"><p>機械式エンコーダーには、回転する接点と固定接点があります。軸を回すと、共通端子 C と A・B の接点が順番に触れたり離れたりします。</p><p>この写真の正確な型番や端子位置は分かりません。下図は、A/B相を出す機械式エンコーダーの<strong>一般的な模式図</strong>です。</p></div>
+        <figure class="diagram-card">
+          <svg viewBox="0 0 620 300" role="img" aria-labelledby="contactTitle contactDesc">
+            <title id="contactTitle">機械式エンコーダーの接点模式図</title><desc id="contactDesc">回転する共通接点Cが、別々の位置にあるAとBの固定接点へ順番に接続する様子。</desc>
+            <rect x="1" y="1" width="618" height="298" rx="18" fill="#fffdf8" stroke="#d8d2c5"/>
+            <circle cx="300" cy="150" r="96" fill="#f4f0e7" stroke="#bcb4a5" stroke-width="2"/>
+            <circle cx="300" cy="150" r="18" fill="#d94a37"/>
+            <path d="M300 150 L372 85" stroke="#252924" stroke-width="9" stroke-linecap="round"/>
+            <path d="M195 104 L235 127 M180 188 L232 170" stroke="#2c756e" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="190" cy="101" r="8" fill="#f2bd4b"/><circle cx="177" cy="189" r="8" fill="#f2bd4b"/>
+            <text x="388" y="78" class="svg-label">C / 共通接点</text><text x="128" y="95" class="svg-label">A</text><text x="125" y="214" class="svg-label">B</text>
+            <text x="300" y="270" text-anchor="middle" class="svg-note">軸の回転 → 接点の順番が変わる</text>
+          </svg>
+          <figcaption><span>SCHEMATIC / 仕組みの説明用</span>実物の内部形状や端子位置を示す図ではありません。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="signal-section" id="signal">
+      <div class="section-wrap signal-layout">
+        <div><p class="eyebrow">02 / TWO SIGNALS</p><h2>ずれがあるから、<br>向きが分かる。</h2><p>A相とB相は少しずれて変化します。どちらが先に変わったかを見れば方向を判定できます。</p><p class="sequence"><span>時計回り（この図の例）</span> 00 → 01 → 11 → 10 → 00</p><p class="sequence"><span>反時計回り</span> 00 → 10 → 11 → 01 → 00</p><p class="sim-hint">A/Bの配線や見る向きで時計回りの表示は逆になることがあります。実機の信号を見て合わせます。</p></div>
+        <div class="mini-wave" aria-label="A相とB相の信号波形の例">
+          <div class="wave-row"><b>A</b><svg viewBox="0 0 420 72" aria-hidden="true"><path d="M0 54H50V18H155V54H260V18H365V54H420"/></svg></div>
+          <div class="wave-row"><b>B</b><svg viewBox="0 0 420 72" aria-hidden="true"><path d="M0 54H102V18H207V54H312V18H420"/></svg></div>
+          <div class="wave-caption"><span>LOW / 0</span><span>HIGH / 1</span><span>時間 →</span></div>
+          <p>一周の間に何回変化を数えるか（x1 / x2 / x4）で、カウント値が変わります。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrap simulator-section" id="simulator">
+      <div class="section-heading"><p class="eyebrow">03 / TRY IT</p><h2>まずは、信号を<br>きれいに回してみる。</h2><p>正逆に信号状態を1つずつ進め、接点の状態とカウントのつながりを追ってください。</p></div>
+      <div class="simulator" data-mode="clean">
+        <div class="sim-top"><div><span class="eyebrow">IDEAL SIGNAL / 理想信号</span><h3>エンコーダー・シミュレーター</h3></div><button class="reset-button" id="reset" type="button">↺ リセット</button></div>
+        <div class="sim-main">
+          <div class="knob-zone">
+            <div class="knob" id="knob" aria-hidden="true"><span></span><i></i></div>
+            <p>軸を回す</p>
+            <div class="step-controls"><button id="ccw" type="button" aria-label="反時計回りに信号状態を1つ戻す">← 1状態戻す</button><button id="cw" type="button" aria-label="時計回りに信号状態を1つ進める">1状態進める →</button></div>
+            <div class="count-readout"><span>x4 相対カウント</span><output id="count" aria-live="polite">0</output><small id="direction">停止中</small></div>
+          </div>
+          <div class="signal-readout">
+            <div class="state-line"><span>現在の状態</span><strong id="state">00</strong><span id="phaseText">初期位置</span></div>
+            <div class="wave-plot" role="img" aria-label="信号変化の履歴。A相とB相の波形が表示されます。">
+              <div class="plot-label">A</div><svg id="waveA" viewBox="0 0 560 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60H560"/></svg>
+              <div class="plot-label">B</div><svg id="waveB" viewBox="0 0 560 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60H560"/></svg>
+              <div class="plot-axis"><span>前</span><span>信号の変化 →</span><span>今</span></div>
+            </div>
+            <div class="binary-lights"><div><span class="led" id="ledA"></span>A相 <b id="valueA">0 / LOW</b></div><div><span class="led led-b" id="ledB"></span>B相 <b id="valueB">0 / LOW</b></div></div>
+            <p class="sim-hint" id="simHint">1回押すと、信号が1状態分進みます。4つの状態変化で1周期を数えます（x4）。</p>
+          </div>
+        </div>
+        <div class="challenge"><span>TRY / 予想してから回す</span><p>時計回りに2段進んだあと、反時計回りに1段戻すとカウントはいくつ？</p><button id="showAnswer" type="button" aria-expanded="false" aria-controls="answer">答えを見る</button><p class="answer" id="answer" hidden>+1です。時計回りで +2、反時計回りで −1 となります。</p></div>
+      </div>
+    </section>
+
+    <section class="section-wrap count-section">
+      <div class="section-heading"><p class="eyebrow">04 / FROM COUNT TO MOTION</p><h2>カウントは「どれだけ回したか」。<br>絶対角度とは別。</h2></div>
+      <div class="formula-card"><div class="formula">回転角の目安 = 360° × 今のカウント ÷ 1回転で実測したカウント</div><p>インクリメント型は、基準位置からの変化を数えます。電源を入れ直したあとも絶対位置が必要な用途には、原点検出などが別に必要です。</p></div>
+      <div class="note-grid"><article><span>01 / 回して測る</span><p>軸に印を付け、同じ方向へ1回転させます。0にリセットしてからカウントを記録。</p></article><article><span>02 / 定義を確認</span><p>仕様のpulse数と、コードが数えるエッジ数（x1 / x2 / x4）を分けて扱います。</p></article><article><span>03 / 値を換算</span><p>実測した1回転分のカウントを分母に使い、角度の目安を計算します。</p></article></div>
+    </section>
+
+    <section class="wiring-section" id="arduino">
+      <div class="section-wrap">
+        <div class="section-heading"><p class="eyebrow">05 / ARDUINO UNO</p><h2>2つの信号を、<br>2つの入力ピンへ。</h2><p>この例は一般的な接点式エンコーダーを想定します。写真の個体の端子位置は未確認です。</p></div>
+        <div class="wiring-card">
+          <svg viewBox="0 0 820 330" role="img" aria-labelledby="wireTitle wireDesc">
+            <title id="wireTitle">Arduino UNOとロータリーエンコーダーの接続例</title><desc id="wireDesc">エンコーダーのAをD2、BをD3、共通端子CをGNDにつなぐ。内部プルアップ入力を使う。</desc>
+            <rect x="28" y="28" width="310" height="260" rx="18" class="board"/><text x="183" y="70" text-anchor="middle" class="wire-head">Arduino UNO</text><text x="183" y="103" text-anchor="middle" class="wire-small">digital input / INPUT_PULLUP</text>
+            <circle cx="338" cy="140" r="8" class="pin"/><circle cx="338" cy="188" r="8" class="pin"/><circle cx="338" cy="236" r="8" class="pin"/><text x="290" y="145" class="wire-label">D2</text><text x="290" y="193" class="wire-label">D3</text><text x="290" y="241" class="wire-label">GND</text>
+            <rect x="570" y="75" width="210" height="180" rx="18" class="encoder-box"/><circle cx="675" cy="125" r="22" fill="#d94a37"/><path d="M675 125l28-30" stroke="#272b27" stroke-width="7" stroke-linecap="round"/><text x="675" y="175" text-anchor="middle" class="wire-head">ENCODER</text>
+            <circle cx="570" cy="202" r="7" fill="#d94a37"/><circle cx="570" cy="222" r="7" fill="#2c756e"/><circle cx="570" cy="242" r="7" fill="#6d7069"/>
+            <path d="M570 202H430V140H338" class="wire-a"/><path d="M570 222H452V188H338" class="wire-b"/><path d="M570 242H474V236H338" class="wire-ground"/>
+            <text x="493" y="193" class="wire-label">A</text><text x="493" y="216" class="wire-label">B</text><text x="493" y="250" class="wire-label">C / 共通</text>
+            <text x="410" y="303" text-anchor="middle" class="wire-small">A → D2　／　B → D3　／　C → GND　※端子はテスター等で確認</text>
+          </svg>
+          <p><strong>INPUT_PULLUP</strong>で信号ピンを内部プルアップします。共通端子をGNDにつなぐ接点式の場合、未接続側がHIGH、接続時がLOWになります。必ず実物の仕様と端子を確認してください。</p>
+        </div>
+        <div class="code-layout">
+          <div><p class="eyebrow">BASIC / 状態遷移を数える</p><h3>前の状態と今の状態を比べる</h3><p>この表は00→01→11→10→00を +1ずつ数えます（x4）。逆順なら −1。無効な飛び方は0として扱います。</p><p class="caution">loop()に長いdelay()や頻繁なSerial出力があると、速い信号を読み落とすことがあります。</p></div>
+          <pre><code>const byte pinA = 2;
+const byte pinB = 3;
+long position = 0;
+byte previous = 0;
+
+// previous と current の遷移を数える
+const int8_t stepTable[16] = {
+   0,  1, -1,  0,
+  -1,  0,  0,  1,
+   1,  0,  0, -1,
+   0, -1,  1,  0
+};
+
+byte readAB() {
+  return (digitalRead(pinA) &lt;&lt; 1) | digitalRead(pinB);
+}
+
+void setup() {
+  pinMode(pinA, INPUT_PULLUP);
+  pinMode(pinB, INPUT_PULLUP);
+  previous = readAB();
+  Serial.begin(9600);
+}
+
+void loop() {
+  byte current = readAB();
+  byte index = (previous &lt;&lt; 2) | current;
+  int8_t change = stepTable[index];
+  if (change != 0) {
+    position += change;
+    previous = current;
+    Serial.println(position);
+  } else if (current != previous) {
+    // 2bit同時変化は不正/取りこぼしとして同期し直す
+    previous = current;
+  }
+}</code></pre>
+        </div>
+        <details class="advanced-code"><summary>応用：割り込みで変化を拾う</summary><p>UNO R3/R4ではD2・D3が外部割り込みに使えます。両方の変化で同じ読み取り関数を呼びます。割り込み処理内ではdelay()を使わず、共有カウントはvolatileにします。</p><pre><code>const byte pinA = 2, pinB = 3;
+volatile long position = 0;
+volatile byte previous = 0;
+const int8_t stepTable[16] = {
+   0,  1, -1,  0,  -1, 0, 0, 1,
+   1,  0,  0, -1,   0,-1, 1, 0
+};
+byte readAB() {
+  return (digitalRead(pinA) &lt;&lt; 1) | digitalRead(pinB);
+}
+void readEncoder() {
+  byte current = readAB();
+  position += stepTable[(previous &lt;&lt; 2) | current];
+  previous = current;
+}
+void setup() {
+  pinMode(pinA, INPUT_PULLUP); pinMode(pinB, INPUT_PULLUP);
+  previous = readAB();
+  attachInterrupt(digitalPinToInterrupt(pinA), readEncoder, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(pinB), readEncoder, CHANGE);
+  Serial.begin(9600);
+}
+void loop() {
+  noInterrupts(); long copy = position; interrupts();
+  Serial.println(copy);
+  delay(100);
+}</code></pre></details>
+      </div>
+    </section>
+
+    <section class="section-wrap bounce-section" id="bounce">
+      <div class="section-heading"><p class="eyebrow">06 / REAL CONTACTS</p><h2>現実の接点は、<br>一度で止まらないことがある。</h2><p>金属接点は触れた直後に細かく離れて、短いHIGH/LOWの揺れを作ることがあります。これをチャタリングと呼びます。</p></div>
+      <div class="bounce-card">
+        <div class="bounce-controls"><label class="switch-label"><input type="checkbox" id="bounceToggle"><span class="switch-ui" aria-hidden="true"></span><span><strong>チャタリングを加える</strong><small>理想信号と切り替えて観察</small></span></label>
+          <label class="select-label" for="decoderMode">読み取り方法<select id="decoderMode"><option value="edge">A相の立ち上がりだけ数える</option><option value="quadrature">A/Bの4状態遷移を確認する</option></select></label>
+        </div>
+      <div class="bounce-visual"><div class="bounce-wave" id="bounceWave" aria-hidden="true"><span></span></div><div><span class="eyebrow" id="bounceStatus">CLEAN / 理想信号</span><p id="bounceExplanation">今は信号が一度ずつ切り替わる理想状態です。上のシミュレーターで信号状態を進めてみてください。</p><p class="bounce-result" id="bounceResult">読み取り：安定</p></div></div>
+        <p class="small-note">チャタリングの波形は仕組みを理解するための例です。発生時間や形はエンコーダーごとに異なります。固定の待ち時間が常に最適とは限りません。</p>
+      </div>
+    </section>
+
+    <section class="section-wrap ending">
+      <p class="eyebrow">TAKEAWAY</p><h2>信号の順番を見れば、<br>回転の向きが見える。</h2><p>インクリメント型は変化を数える方式です。正しい端子・分解能を確かめ、実物に合わせてカウントを解釈しましょう。</p>
+    </section>
+  </main>
+  <footer class="site-footer"><span>ENC / FIELD NOTES</span><a href="#top">ページ先頭へ ↑</a></footer>
+</body>
+</html>
